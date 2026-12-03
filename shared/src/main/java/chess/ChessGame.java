@@ -21,6 +21,8 @@ public class ChessGame {
     private ChessBoard gameBoard = new ChessBoard();
     private TeamColor currentTeam = WHITE;
 
+    private boolean gameInProgress = true;
+
 
     public ChessGame() {
         gameBoard.resetBoard();
