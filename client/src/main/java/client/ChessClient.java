@@ -10,7 +10,9 @@ import model.GameData;
 import model.GamesListData;
 import websocket.messages.ServerMessage;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
@@ -221,7 +223,7 @@ public class ChessClient implements NotificationHandler {
                 currentTeam = params[1];
 
 
-                return renderGameBoard(currentGame.game(), params[1]);
+                return renderGameBoard(currentGame.game(), params[1], null);
 
             } catch (Exception e) {
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Unable to join game.");
@@ -242,7 +244,7 @@ public class ChessClient implements NotificationHandler {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
 
-                return renderGameBoard(currentGame.game(), "WHITE");
+                return renderGameBoard(currentGame.game(), "WHITE", null);
 
             } catch (NumberFormatException e) {
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game ID must be a number.");
@@ -269,12 +271,20 @@ public class ChessClient implements NotificationHandler {
     }
 
     public String redraw(String... params) throws ResponseException {
-        return renderGameBoard(currentGame.game(), currentTeam);
+        return renderGameBoard(currentGame.game(), currentTeam, null);
     }
 
     public String highlight(String... params) throws ResponseException {
 
-        return "";
+        var loc1 = params[0].split("");
+        ChessPosition position = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
+        Collection<ChessMove> moves = currentGame.game().validMoves(position);
+        ArrayList<ChessPosition> validMoves = new ArrayList<>();
+        for (var move : moves) {
+            validMoves.add(new ChessPosition(move.getEndPosition().getRow(), move.getEndPosition().getColumn()));
+        }
+        return renderGameBoard(currentGame.game(), currentTeam, validMoves);
+
     }
 
     public String resign(String... params) throws ResponseException {
@@ -341,7 +351,7 @@ public class ChessClient implements NotificationHandler {
         return null;
     }
 
-    private String renderGameBoard(ChessGame game, String color) {
+    private String renderGameBoard(ChessGame game, String color, Collection<ChessPosition> validMoves) {
         StringBuilder sBoard = new StringBuilder();
         ChessBoard board = game.getBoard();
 
@@ -377,10 +387,17 @@ public class ChessClient implements NotificationHandler {
                 String pieceText = "   "; // Default to empty square
                 String textColor = "";
 
+                if (validMoves != null) {
+                    if (validMoves.contains(new ChessPosition(row, col))) {
+                        bgColor = isLightSquare ? SET_BG_COLOR_GREEN : SET_BG_COLOR_DARK_GREEN;
+                    }
+                }
+
                 if (piece != null) {
                     pieceText = " " + piece.toString() + " ";
                     textColor = (piece.getTeamColor() == ChessGame.TeamColor.WHITE) ? SET_TEXT_COLOR_RED : SET_TEXT_COLOR_BLUE;
                 }
+
 
                 sBoard.append(bgColor).append(textColor).append(pieceText);
             }
