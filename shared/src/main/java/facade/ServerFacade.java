@@ -1,5 +1,6 @@
 package facade;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import exception.ResponseException;
 import model.AuthData;
@@ -64,6 +65,8 @@ public class ServerFacade {
         handleResponse(response, null);
 
     }
+
+    public void updateMakeMove(int GameId, ChessMove move){}
 
 
     private HttpRequest buildRequest(String method, String path, String auth, Object body) {

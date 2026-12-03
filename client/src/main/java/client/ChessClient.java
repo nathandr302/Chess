@@ -17,13 +17,12 @@ import websocket.messages.ServerMessage;
 import java.util.Arrays;
 import java.util.Scanner;
 
-
 import static ui.EscapeSequences.*;
 
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
     private final WebSocketFacade ws;
-
+    private boolean isInGame = false;
     private String authToken = null;
     private String visitorName = null;
     private State state = State.SIGNEDOUT;
@@ -75,16 +74,29 @@ public class ChessClient implements NotificationHandler {
                 default -> "Unknown Command. Type 'help' for options.";
             };
         } else if (state == State.SIGNEDIN) {
-            return switch (cmd) {
-                case "create" -> createGame(params);
-                case "list" -> listGame(params);
-                case "join" -> joinGame(params);
-                case "observe" -> observeGame(params);
-                case "logout" -> logout(params);
-                case "quit" -> "quit";
-                case "help" -> help();
-                default -> "Unknown Command. Type 'help' for options.";
-            };
+            if (isInGame) {
+                return switch (cmd) {
+                    case "move" -> move(params);
+                    case "redraw" -> redraw(params);
+                    case "highlight" -> highlight(params);
+                    case "resign" -> resign(params);
+                    case "leave" -> leave(params);
+                    case "help" -> help();
+                    default -> "Unknown Command. Type 'help' for options.";
+                };
+            } else {
+                return switch (cmd) {
+                    case "create" -> createGame(params);
+                    case "list" -> listGame(params);
+                    case "join" -> joinGame(params);
+                    case "observe" -> observeGame(params);
+                    case "logout" -> logout(params);
+                    case "quit" -> "quit";
+                    case "help" -> help();
+                    default -> "Unknown Command. Type 'help' for options.";
+                };
+
+            }
 
         }
         return "Unknown State.";
@@ -96,6 +108,7 @@ public class ChessClient implements NotificationHandler {
         return "DB cleared";
     }
 
+    //logged out options
     public String logIn(String... params) throws ResponseException {
         if (params.length == 2) {
             try {
@@ -131,6 +144,7 @@ public class ChessClient implements NotificationHandler {
 
     }
 
+    // logged in AND not in game options
     public String logout(String... params) throws ResponseException {
         assertSignedIn();
         if (params.length == 0) {
@@ -205,6 +219,7 @@ public class ChessClient implements NotificationHandler {
 
                 // Convert to uppercase for the backend enum, but pass original for frontend render
                 server.putJoinGame(authToken, params[1].toUpperCase(), game.gameID());
+                isInGame = true;
 
 
                 return renderGameBoard(game.game(), params[1]);
@@ -237,24 +252,63 @@ public class ChessClient implements NotificationHandler {
 
     }
 
+    //logged in AND is in game
+
+    public String move(String... params) throws ResponseException {
+
+        ws
+    }
+
+    public String redraw(String... params) throws ResponseException {
+
+    }
+
+    public String highlight(String... params) throws ResponseException {
+    }
+
+    public String resign(String... params) throws ResponseException {
+
+        ws
+    }
+
+    public String leave(String... params) throws ResponseException {
+        ws
+
+        isInGame = false;
+    }
+
     public String help() {
         if (state == State.SIGNEDOUT) {
             return """
                     register <USERNAME> <PASSWORD> <EMAIL> - to create and account
                     login <USERNAME> <PASSWORD> - to play chess
-                    help - with possible commands
-                    quit - playing chess
+                    help - possible commands
+                    quit
                     """;
         } else if (state == State.SIGNEDIN) {
-            return """
-                    create <NAME> - a game
-                    list - games
-                    join <ID> [WHITE][BLACK] - a game
-                    observe <ID> - a game
-                    logout - when you are done
-                    help - with possible commands
-                    quit - playing chess
-                    """;
+            if (isInGame) {
+                return """
+                        move <START> <END> - ie. move a1 b2.
+                        redraw - Redraws the chess board.
+                        highlight <POSITION> - Highlight legal moves for a given piece. ie. highlight a1
+                        resign - Forfeit game to other player.
+                        leave - Exit current game
+                        help
+                        """;
+
+            } else {
+                return """
+                        create <NAME> - a game
+                        list - games
+                        join <ID> [WHITE][BLACK] - a game
+                        observe <ID> - a game
+                        logout - when you are done
+                        help
+                        quit
+                        """;
+
+            }
+
         }
         return null;
     }
