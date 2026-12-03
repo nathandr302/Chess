@@ -143,6 +143,7 @@ public class SQLGameDAO implements GameDAO {
             if (gameToJoin.blackUsername() == null) {
                 var statement = "UPDATE games SET blackUsername=? WHERE gameID =?";
                 executeUpdate(statement, username, gameToJoin.gameID());
+            } else if (username.equals(gameToJoin.blackUsername())) {
             } else {
                 throw new AlreadyTakenException("Game player already taken");
             }
@@ -152,13 +153,13 @@ public class SQLGameDAO implements GameDAO {
                 var statement = "UPDATE games SET whiteUsername=? WHERE gameID=?";
                 executeUpdate(statement, username, gameToJoin.gameID());
 
+            } else if (username.equals(gameToJoin.whiteUsername())) {
             } else {
                 throw new AlreadyTakenException("Game player already taken");
             }
         } else {
             throw new BadRequestException("bad request");
         }
-
     }
 
     private GameData getGame(int gameID) throws DataAccessException {

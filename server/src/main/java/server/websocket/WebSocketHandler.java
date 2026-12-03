@@ -1,6 +1,5 @@
 package server.websocket;
 
-import chess.ChessMove;
 import com.google.gson.Gson;
 import io.javalin.websocket.*;
 import websocket.commands.UserGameCommand;
@@ -27,10 +26,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void connect(String authToken, ) {
+    private void connect() {
     }
 
-    private void makeMove(ChessMove move) {
+    private void makeMove() {
     }
 
     private void leave() {

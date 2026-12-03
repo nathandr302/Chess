@@ -16,6 +16,4 @@ public class WebSocketServer {
                 })
                 .start(8080);
     }
-
-
 }

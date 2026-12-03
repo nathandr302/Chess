@@ -1,12 +1,8 @@
 package client;
 
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import client.websocket.NotificationHandler;
-import client.websocket.WebSocketFacade;
 import exception.ResponseException;
 import facade.ServerFacade;
 import model.AuthData;
@@ -21,15 +17,19 @@ import static ui.EscapeSequences.*;
 
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
-    private final WebSocketFacade ws;
-    private boolean isInGame = false;
+    // private final WebSocketFacade ws;
+
+
     private String authToken = null;
+    private GameData currentGame = null;
+    private String currentTeam = null;
     private String visitorName = null;
+
     private State state = State.SIGNEDOUT;
 
     public ChessClient(String serverUrl) throws ResponseException {
         server = new ServerFacade(serverUrl);
-        ws = new WebSocketFacade(serverUrl, this);
+        // ws = new WebSocketFacade(serverUrl, this);
     }
 
     public void run() {
@@ -56,7 +56,8 @@ public class ChessClient implements NotificationHandler {
             System.out.print(RESET_ALL + "\n LOGGED OUT" + " >>> " + SET_TEXT_COLOR_GREEN);
         } else if (state == State.SIGNEDIN) {
             System.out.print(RESET_ALL + "\n LOGGED IN" + " >>> " + SET_TEXT_COLOR_GREEN);
-
+        } else if (state == State.INGAME) {
+            System.out.print(RESET_ALL + "\n IN GAME" + " >>> " + SET_TEXT_COLOR_GREEN);
         }
     }
 
@@ -73,34 +74,30 @@ public class ChessClient implements NotificationHandler {
                 case "help" -> help();
                 default -> "Unknown Command. Type 'help' for options.";
             };
+        } else if (state == State.INGAME) {
+            return switch (cmd) {
+                case "move" -> move(params);
+                case "redraw" -> redraw(params);
+                case "highlight" -> highlight(params);
+                case "resign" -> resign(params);
+                case "leave" -> leave(params);
+                case "help" -> help();
+                default -> "Unknown Command. Type 'help' for options.";
+            };
         } else if (state == State.SIGNEDIN) {
-            if (isInGame) {
-                return switch (cmd) {
-                    case "move" -> move(params);
-                    case "redraw" -> redraw(params);
-                    case "highlight" -> highlight(params);
-                    case "resign" -> resign(params);
-                    case "leave" -> leave(params);
-                    case "help" -> help();
-                    default -> "Unknown Command. Type 'help' for options.";
-                };
-            } else {
-                return switch (cmd) {
-                    case "create" -> createGame(params);
-                    case "list" -> listGame(params);
-                    case "join" -> joinGame(params);
-                    case "observe" -> observeGame(params);
-                    case "logout" -> logout(params);
-                    case "quit" -> "quit";
-                    case "help" -> help();
-                    default -> "Unknown Command. Type 'help' for options.";
-                };
-
-            }
+            return switch (cmd) {
+                case "create" -> createGame(params);
+                case "list" -> listGame(params);
+                case "join" -> joinGame(params);
+                case "observe" -> observeGame(params);
+                case "logout" -> logout(params);
+                case "quit" -> "quit";
+                case "help" -> help();
+                default -> "Unknown Command. Type 'help' for options.";
+            };
 
         }
         return "Unknown State.";
-
     }
 
     public String clear() throws ResponseException {
@@ -211,18 +208,20 @@ public class ChessClient implements NotificationHandler {
         if (params.length == 2) {
             try {
                 int gameIndex = Integer.parseInt(params[0]);
-                GameData game = getGame(gameIndex);
+                currentGame = getGame(gameIndex);
 
-                if (game == null) {
+
+                if (currentGame == null) {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
 
                 // Convert to uppercase for the backend enum, but pass original for frontend render
-                server.putJoinGame(authToken, params[1].toUpperCase(), game.gameID());
-                isInGame = true;
+                server.putJoinGame(authToken, params[1].toUpperCase(), currentGame.gameID());
+                state = State.INGAME;
+                currentTeam = params[1];
 
 
-                return renderGameBoard(game.game(), params[1]);
+                return renderGameBoard(currentGame.game(), params[1]);
 
             } catch (Exception e) {
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Unable to join game.");
@@ -236,13 +235,14 @@ public class ChessClient implements NotificationHandler {
         assertSignedIn();
         if (params.length == 1) {
             try {
-                GameData game = getGame(Integer.parseInt(params[0]));
+                currentGame = getGame(Integer.parseInt(params[0]));
 
-                if (game == null) {
+
+                if (currentGame == null) {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
 
-                return renderGameBoard(game.game(), "WHITE");
+                return renderGameBoard(currentGame.game(), "WHITE");
 
             } catch (NumberFormatException e) {
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game ID must be a number.");
@@ -256,25 +256,37 @@ public class ChessClient implements NotificationHandler {
 
     public String move(String... params) throws ResponseException {
 
-        ws
+        var loc1 = params[0].split("");
+        var loc2 = params[1].split("");
+        ChessPosition start = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
+        ChessPosition end = new ChessPosition(Integer.parseInt(loc2[1]), getNumber(loc2[0].charAt(0)));
+        ChessMove move = new ChessMove(start, end, null);
+        return "";
+    }
+
+    private int getNumber(char c) {
+        return c - 'a' + 1;
     }
 
     public String redraw(String... params) throws ResponseException {
-
+        return renderGameBoard(currentGame.game(), currentTeam);
     }
 
     public String highlight(String... params) throws ResponseException {
+
+        return "";
     }
 
     public String resign(String... params) throws ResponseException {
 
-        ws
+        return "";
     }
 
     public String leave(String... params) throws ResponseException {
-        ws
 
-        isInGame = false;
+        state = State.SIGNEDIN;
+
+        return "";
     }
 
     public String help() {
@@ -285,30 +297,25 @@ public class ChessClient implements NotificationHandler {
                     help - possible commands
                     quit
                     """;
+        } else if (state == State.INGAME) {
+            return """
+                    move <START> <END> <PROMOTION PIECE> - ie. move a1 b2.
+                    redraw - Redraws the chess board.
+                    highlight <POSITION> - Highlight legal moves for a given piece. ie. highlight a1
+                    resign - Forfeit game to other player.
+                    leave - Exit current game
+                    help
+                    """;
         } else if (state == State.SIGNEDIN) {
-            if (isInGame) {
-                return """
-                        move <START> <END> - ie. move a1 b2.
-                        redraw - Redraws the chess board.
-                        highlight <POSITION> - Highlight legal moves for a given piece. ie. highlight a1
-                        resign - Forfeit game to other player.
-                        leave - Exit current game
-                        help
-                        """;
-
-            } else {
-                return """
-                        create <NAME> - a game
-                        list - games
-                        join <ID> [WHITE][BLACK] - a game
-                        observe <ID> - a game
-                        logout - when you are done
-                        help
-                        quit
-                        """;
-
-            }
-
+            return """
+                    create <NAME> - a game
+                    list - games
+                    join <ID> [WHITE][BLACK] - a game
+                    observe <ID> - a game
+                    logout - when you are done
+                    help
+                    quit
+                    """;
         }
         return null;
     }
