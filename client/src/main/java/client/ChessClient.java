@@ -3,6 +3,7 @@ package client;
 
 import chess.*;
 import client.websocket.NotificationHandler;
+import client.websocket.WebSocketFacade;
 import exception.ResponseException;
 import facade.ServerFacade;
 import model.AuthData;
@@ -19,8 +20,7 @@ import static ui.EscapeSequences.*;
 
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
-    // private final WebSocketFacade ws;
-
+    private final WebSocketFacade ws;
 
     private String authToken = null;
     private GameData currentGame = null;
@@ -31,7 +31,7 @@ public class ChessClient implements NotificationHandler {
 
     public ChessClient(String serverUrl) throws ResponseException {
         server = new ServerFacade(serverUrl);
-        // ws = new WebSocketFacade(serverUrl, this);
+        ws = new WebSocketFacade(serverUrl, this);
     }
 
     public void run() {
@@ -219,6 +219,8 @@ public class ChessClient implements NotificationHandler {
 
                 // Convert to uppercase for the backend enum, but pass original for frontend render
                 server.putJoinGame(authToken, params[1].toUpperCase(), currentGame.gameID());
+                ws.connect(authToken, currentGame.gameID());
+
                 state = State.INGAME;
                 currentTeam = params[1];
 
@@ -263,7 +265,11 @@ public class ChessClient implements NotificationHandler {
         ChessPosition start = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
         ChessPosition end = new ChessPosition(Integer.parseInt(loc2[1]), getNumber(loc2[0].charAt(0)));
         ChessMove move = new ChessMove(start, end, null);
-        return "";
+
+        //chessmove is made, update gameboard and print board.
+        ws.makemove();
+
+        return renderGameBoard(currentGame.game(), currentTeam, null);
     }
 
     private int getNumber(char c) {
@@ -289,10 +295,17 @@ public class ChessClient implements NotificationHandler {
 
     public String resign(String... params) throws ResponseException {
 
+        String endGamePrompt = "Are you sure you to resign: ";
+
+
+        //
+
         return "";
     }
 
     public String leave(String... params) throws ResponseException {
+
+        // close WS
 
         state = State.SIGNEDIN;
 

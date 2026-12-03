@@ -42,16 +42,17 @@ public class WebSocketFacade extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 
-//    public void connect(UserGameCommand userGameCommand) throws ResponseException{
-//        // 1. Server sends a LOAD_GAME message back to the root client.
-//        // 2. Server sends a Notification message to all other clients in that game informing them the root client
-//        // connected to the game, either as a player (in which case their color must be specified) or as an observer.
-//        try {
-//
-//
-//        }catch (ResponseException e){}
-//
-//    }
+    public void connect(String authtoken, int gameID) throws ResponseException {
+        // 1. Server sends a LOAD_GAME message back to the root client.
+        // 2. Server sends a Notification message to all other clients in that game informing them the root client
+        // connected to the game, either as a player (in which case their color must be specified) or as an observer.
+        try {
+
+
+        } catch (ResponseException e) {
+        }
+
+    }
 //
 //    public void makeMove() throws ResponseException {
 //        // 1. Server verifies the validity of the move.
