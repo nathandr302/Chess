@@ -1,6 +1,7 @@
 package server.websocket;
 
 import webSocketMessages.Notification;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.Map;
@@ -24,11 +25,14 @@ public class ConnectionManager {
         return visitors.remove(connection);
     }
 
-    public void broadcastAll(Notification notification) {
+    public void broadcastOne(Notification notification) {
+    }
+
+    public void broadcastAll(ServerMessage notification) {
         broadcastAll(null, notification);
     }
 
-    public void broadcastAll(Connection excludeConnection, Notification notification) {
+    public void broadcastAll(Connection excludeConnection, ServerMessage notification) {
         String msg = notification.toJson();
         for (Connection connection : visitors.keySet()) {
             if (connection.equals(excludeConnection)) {

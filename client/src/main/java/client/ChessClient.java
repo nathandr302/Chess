@@ -10,6 +10,7 @@ import model.AuthData;
 import model.GameData;
 import model.GamesListData;
 import webSocketMessages.Notification;
+import websocket.commands.MakeMoveCommand;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,6 +19,7 @@ import java.util.Scanner;
 
 import static java.io.IO.print;
 import static ui.EscapeSequences.*;
+import static websocket.commands.UserGameCommand.CommandType.MAKE_MOVE;
 
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
@@ -245,7 +247,8 @@ public class ChessClient implements NotificationHandler {
                 if (currentGame == null) {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
-
+                ws.connect(authToken, currentGame.gameID());
+                
                 return renderGameBoard(currentGame.game(), "WHITE", null);
 
             } catch (NumberFormatException e) {
@@ -265,6 +268,7 @@ public class ChessClient implements NotificationHandler {
         ChessPosition start = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
         ChessPosition end = new ChessPosition(Integer.parseInt(loc2[1]), getNumber(loc2[0].charAt(0)));
         ChessMove move = new ChessMove(start, end, null);
+        MakeMoveCommand moveCommand = new MakeMoveCommand(MAKE_MOVE, authToken, currentGame.gameID(), move);
 
         //chessmove is made, update gameboard and print board.
 

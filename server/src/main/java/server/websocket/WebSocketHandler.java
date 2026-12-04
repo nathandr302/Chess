@@ -3,8 +3,8 @@ package server.websocket;
 import com.google.gson.Gson;
 import io.javalin.websocket.*;
 import org.eclipse.jetty.websocket.api.Session;
-import webSocketMessages.Notification;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 
@@ -44,11 +44,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void connect(Session session) throws IOException {
-//        connections.add(session);
-//        var message = "";
-//        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
-//        connections.broadcast(session, notification);
+    private void connect(Connection connection, String visitorName) throws IOException {
+        connections.add(connection, visitorName);
+        var message = String.format("%s joined Chess game.", visitorName);
+        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+        connections.broadcastAll(connection, notification);
     }
 
     private void makeMove(Session session) {
@@ -62,9 +62,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void leave(Connection connection) {
         String visitorName = connections.remove(connection);
         if (visitorName != null) {
-            var message = String.format("%s left the shop", visitorName);
-            var notification = new Notification(Notification.Type.DEPARTURE, message);
-            connections.broadcastAll(notification);
+            var message = String.format("%s left Chess game", visitorName);
+            var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            connections.broadcastAll(connection, notification);
         }
     }
 

@@ -14,7 +14,7 @@ public class ServerMessage {
     private static final Gson GSON = new Gson();
     ServerMessageType serverMessageType;
 
-    public ServerMessage(ServerMessageType type) {
+    public ServerMessage(ServerMessageType type, String message) {
         this.serverMessageType = type;
     }
 
