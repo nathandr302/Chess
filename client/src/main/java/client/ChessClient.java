@@ -267,7 +267,7 @@ public class ChessClient implements NotificationHandler {
         ChessMove move = new ChessMove(start, end, null);
 
         //chessmove is made, update gameboard and print board.
-        ws.makemove();
+
 
         return renderGameBoard(currentGame.game(), currentTeam, null);
     }

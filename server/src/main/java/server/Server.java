@@ -34,7 +34,6 @@ public class Server {
 
         // Clears the database. Removes all users, games, and authTokens.
         javalin.delete("/db", this::clearDB);
-
         // Register a new user.
         javalin.post("/user", this::registerUser);
         // Logs in an existing user (returns a new authToken).
@@ -47,8 +46,6 @@ public class Server {
         javalin.post("/game", this::createGame);
         // Join game
         javalin.put("/game", this::joinGame);
-        // Verifies that the specified game exists and adds the caller as the requested color to the game.
-//
 
     }
 
