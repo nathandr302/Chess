@@ -10,7 +10,11 @@ import java.io.IOException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
-    private final ConnectionManager connections = new ConnectionManager();
+    private ConnectionManager connections = new ConnectionManager();
+
+    public WebSocketHandler(ConnectionManager connections) {
+        this.connections = connections;
+    }
 
     @Override
     public void handleConnect(WsConnectContext ctx) {
@@ -31,7 +35,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     private void connect(Session session) throws IOException {
-        connections.add(session);
+        connections.add(session,);
         var message = "";
         var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
         connections.broadcast(session, notification);

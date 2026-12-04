@@ -9,6 +9,8 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import model.*;
 import org.jetbrains.annotations.NotNull;
+import server.websocket.ConnectionManager;
+import server.websocket.WebSocketHandler;
 import service.Service;
 
 //my name is jeff
@@ -16,14 +18,17 @@ import service.Service;
 public class Server {
 
     private final Javalin javalin;
-
     private final Service service;
+    private final WebSocketHandler webSocketHandler;
+    private final Javalin httpHandler;
 
 
     public Server() {
 
         try {
-            service = new Service();
+            webSocketHandler = new WebSocketHandler(new ConnectionManager());
+            service = new Service(webSocketHandler);
+
         } catch (DataAccessException e) {
             throw new RuntimeException(e);
         }
@@ -46,6 +51,13 @@ public class Server {
         javalin.post("/game", this::createGame);
         // Join game
         javalin.put("/game", this::joinGame);
+
+        httpHandler = Javalin.create(config -> config.staticFiles.add("public"))
+                .ws("/ws", ws -> {
+                    ws.onConnect(webSocketHandler);
+                    ws.onMessage(webSocketHandler);
+                    ws.onClose(webSocketHandler);
+                });
 
     }
 
@@ -249,12 +261,19 @@ public class Server {
         }
     }
 
+    public void getGame(String authToken, int gameID) {
+
+    }
+
+
     public int run(int desiredPort) {
+        httpHandler.start(desiredPort);
         javalin.start(desiredPort);
         return javalin.port();
     }
 
     public void stop() {
+        httpHandler.stop();
         javalin.stop();
     }
 }

@@ -21,7 +21,6 @@ import static ui.EscapeSequences.*;
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
     private final WebSocketFacade ws;
-
     private String authToken = null;
     private GameData currentGame = null;
     private String currentTeam = null;
@@ -306,7 +305,8 @@ public class ChessClient implements NotificationHandler {
     public String leave(String... params) throws ResponseException {
 
         // close WS
-
+        ws.leave(authToken, currentGame.gameID());
+        currentGame = null;
         state = State.SIGNEDIN;
 
         return "";

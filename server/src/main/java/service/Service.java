@@ -5,6 +5,7 @@ import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
 import model.*;
+import server.websocket.WebSocketHandler;
 
 public class Service {
 
@@ -12,7 +13,7 @@ public class Service {
     private final GameDAO games;
     private final AuthDAO auths;
 
-    public Service() throws DataAccessException {
+    public Service(WebSocketHandler webSocketHandler) throws DataAccessException {
 
         this.users = new SQLUserDAO();
         this.games = new SQLGameDAO();
@@ -55,6 +56,17 @@ public class Service {
         auths.checkAuth(authToken);
         String username = auths.getUserFromAuthToken(authToken);
         games.join(username, joinData);
+    }
+
+    public GameData getGame(String authToken, int gameID) throws UnauthorizedException, BadRequestException, DataAccessException {
+        auths.checkAuth(authToken);
+        var gameList = games.list();
+        for (var game : gameList.games()) {
+            if (game.gameID() == gameID) {
+                return game;
+            }
+        }
+        return null;
     }
 
 }
