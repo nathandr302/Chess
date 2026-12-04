@@ -9,13 +9,14 @@ import facade.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import model.GamesListData;
-import websocket.messages.ServerMessage;
+import webSocketMessages.Notification;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Scanner;
 
+import static java.io.IO.print;
 import static ui.EscapeSequences.*;
 
 public class ChessClient implements NotificationHandler {
@@ -426,9 +427,8 @@ public class ChessClient implements NotificationHandler {
     }
 
     @Override
-    public void notify(ServerMessage notification) {
-        System.out.println(SET_TEXT_COLOR_RED + notification.toString());
-        printPrompt();
-
+    public void notify(Notification notification) {
+        print(SET_BG_COLOR_YELLOW + "< " + notification.message());
+        print("\n" + RESET_ALL + "> ");
     }
 }

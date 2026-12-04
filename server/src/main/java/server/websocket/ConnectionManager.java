@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tracks which visitor is on each connection and broadcasts notifications to them.
- * Broadcasting is best effort: a failed connection is dropped and never stops the others.
+ * Broadcasting is the best effort: a failed connection is dropped and never stops the others.
  */
 public class ConnectionManager {
     private final Map<Connection, String> visitors = new ConcurrentHashMap<>();
@@ -24,8 +24,8 @@ public class ConnectionManager {
         return visitors.remove(connection);
     }
 
-    public void broadcastAll(Notification notification, Notification notification1) {
-        broadcastAll((Connection) null, notification);
+    public void broadcastAll(Notification notification) {
+        broadcastAll(null, notification);
     }
 
     public void broadcastAll(Connection excludeConnection, Notification notification) {

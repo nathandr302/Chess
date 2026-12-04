@@ -3,14 +3,14 @@ package server.websocket;
 import com.google.gson.Gson;
 import io.javalin.websocket.*;
 import org.eclipse.jetty.websocket.api.Session;
+import webSocketMessages.Notification;
 import websocket.commands.UserGameCommand;
-import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
-    private ConnectionManager connections = new ConnectionManager();
+    private final ConnectionManager connections;
 
     public WebSocketHandler(ConnectionManager connections) {
         this.connections = connections;
@@ -26,19 +26,29 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleMessage(WsMessageContext ctx) throws IOException {
         UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (action.getCommandType()) {
-            case CONNECT -> connect(ctx.session);
-            case MAKE_MOVE -> makeMove(ctx.session);
-            case LEAVE -> leave(ctx.session);
-            case RESIGN -> resign(ctx.session);
-            default -> throw new IllegalStateException("Unexpected value: " + action.getCommandType());
+            case CONNECT:
+                connect(ctx.session);
+                break;
+            case MAKE_MOVE:
+                makeMove(ctx.session);
+                break;
+            case LEAVE:
+                leave((Connection) ctx.session);
+                break;
+            case RESIGN:
+                resign(ctx.session);
+                break;
+            default: {
+                throw new IllegalStateException("Unexpected value: " + action.getCommandType());
+            }
         }
     }
 
     private void connect(Session session) throws IOException {
-        connections.add(session,);
-        var message = "";
-        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
-        connections.broadcast(session, notification);
+//        connections.add(session);
+//        var message = "";
+//        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
+//        connections.broadcast(session, notification);
     }
 
     private void makeMove(Session session) {
@@ -49,11 +59,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void leave(Session session) throws IOException {
-        var message = "";
-        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION);
-        connections.broadcast(session, notification);
-        connections.remove(session);
+    private void leave(Connection connection) {
+        String visitorName = connections.remove(connection);
+        if (visitorName != null) {
+            var message = String.format("%s left the shop", visitorName);
+            var notification = new Notification(Notification.Type.DEPARTURE, message);
+            connections.broadcastAll(notification);
+        }
     }
 
     private void resign(Session session) {
@@ -67,5 +79,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
+        leave(new SessionConnection(ctx.session));
     }
 }

@@ -11,6 +11,7 @@ import java.util.Objects;
  * methods.
  */
 public class ServerMessage {
+    private static final Gson GSON = new Gson();
     ServerMessageType serverMessageType;
 
     public ServerMessage(ServerMessageType type) {
@@ -39,6 +40,10 @@ public class ServerMessage {
     @Override
     public int hashCode() {
         return Objects.hash(getServerMessageType());
+    }
+
+    public String toJson() {
+        return GSON.toJson(this);
     }
 
     public enum ServerMessageType {

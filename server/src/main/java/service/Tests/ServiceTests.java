@@ -7,6 +7,7 @@ import dataaccess.UnauthorizedException;
 import model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import server.websocket.WebSocketHandler;
 import service.Service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class ServiceTests {
 
     private static Service service;
+    private static WebSocketHandler webSocketHandler;
 
     @BeforeEach
     public void setup() throws DataAccessException {

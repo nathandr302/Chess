@@ -20,7 +20,6 @@ public class Server {
     private final Javalin javalin;
     private final Service service;
     private final WebSocketHandler webSocketHandler;
-    private final Javalin httpHandler;
 
 
     public Server() {
@@ -52,14 +51,17 @@ public class Server {
         // Join game
         javalin.put("/game", this::joinGame);
 
-        httpHandler = Javalin.create(config -> config.staticFiles.add("public"))
-                .ws("/ws", ws -> {
-                    ws.onConnect(webSocketHandler);
-                    ws.onMessage(webSocketHandler);
-                    ws.onClose(webSocketHandler);
-                });
+        javalin.post("/ws", this::makeMove);
+        javalin.get("/ws", this::getGame);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
+
 
     }
+
 
     // Clears the database. Removes all users, games, and authTokens.
     public void clearDB(@NotNull Context ctx) {
@@ -261,19 +263,20 @@ public class Server {
         }
     }
 
-    public void getGame(String authToken, int gameID) {
+    private void getGame(@NotNull Context context) {
+    }
+
+    private void makeMove(@NotNull Context context) {
 
     }
 
 
     public int run(int desiredPort) {
-        httpHandler.start(desiredPort);
         javalin.start(desiredPort);
         return javalin.port();
     }
 
     public void stop() {
-        httpHandler.stop();
         javalin.stop();
     }
 }
