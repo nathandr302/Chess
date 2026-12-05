@@ -1,51 +1,59 @@
 package server.websocket;
 
-
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Tracks which visitor is on each connection and broadcasts notifications to them.
- * Broadcasting is the best effort: a failed connection is dropped and never stops the others.
- */
 public class ConnectionManager {
-    private final Map<Connection, String> visitors = new ConcurrentHashMap<>();
+    private final Map<Integer, Set<Connection>> gameConnections = new ConcurrentHashMap<>();
 
-    public void add(Connection connection, String visitorName) {
-        visitors.put(connection, visitorName);
+    public void add(int gameID, Connection connection) {
+        gameConnections.computeIfAbsent(gameID, k -> ConcurrentHashMap.newKeySet()).add(connection);
     }
 
-    /**
-     * @return the visitor's name, or null if the connection never entered
-     */
-    public String remove(Connection connection) {
-        return visitors.remove(connection);
+    public void remove(int gameID, Connection connection) {
+        Set<Connection> connections = gameConnections.get(gameID);
+        if (connections != null) {
+            connections.remove(connection);
+            if (connections.isEmpty()) {
+                gameConnections.remove(gameID);
+            }
+        }
     }
 
-    public void broadcastOne(ServerMessage serverMessage) {
+    public void removeFromAll(Connection connection) {
+        for (Set<Connection> connections : gameConnections.values()) {
+            connections.remove(connection);
+        }
     }
 
-    public void broadcastAll(websocket.messages.ServerMessage serverMessage) {
-        broadcastAll(null, serverMessage);
+    public void sendToOne(Connection connection, ServerMessage message) throws IOException {
+        if (connection.isOpen()) {
+            connection.send(message.toJson()); // or new Gson().toJson(message)
+        }
     }
 
-    public void broadcastAll(Connection excludeConnection, websocket.messages.ServerMessage serverMessage) {
-        String msg = serverMessage.toJson();
-        for (Connection connection : visitors.keySet()) {
-            if (connection.equals(excludeConnection)) {
+    public void broadcast(int gameID, Connection exclude, ServerMessage message) {
+        Set<Connection> connections = gameConnections.get(gameID);
+        if (connections == null) {
+            return;
+        }
+        String json = message.toJson(); // or new Gson().toJson(message)
+        for (Connection conn : connections) {
+            if (conn.equals(exclude)) {
                 continue;
             }
-            if (!connection.isOpen()) {
-                visitors.remove(connection);
+            if (!conn.isOpen()) {
+                connections.remove(conn);
                 continue;
             }
             try {
-                connection.send(msg);
+                conn.send(json);
             } catch (IOException ex) {
-                visitors.remove(connection);
+                connections.remove(conn);
             }
         }
     }
