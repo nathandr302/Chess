@@ -10,7 +10,10 @@ import model.AuthData;
 import model.GameData;
 import model.GamesListData;
 import websocket.commands.MakeMoveCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -431,8 +434,22 @@ public class ChessClient implements NotificationHandler {
     }
 
     @Override
-    public void notify(NotificationMessage serverMessage) {
-        print(SET_BG_COLOR_YELLOW + SET_BG_COLOR_BLACK + "\n< " + serverMessage.getMessage());
-        print(RESET_ALL + "\n> ");
+    public void notify(ServerMessage serverMessage) {
+        switch (serverMessage) {
+            case NotificationMessage notification -> {
+                print(SET_TEXT_COLOR_YELLOW + "\n< " + notification.getMessage());
+                printPrompt();
+            }
+            case ErrorMessage error -> {
+                print(SET_TEXT_COLOR_RED + "\n< " + error.getMessage());
+                printPrompt();
+            }
+            case LoadGameMessage loadGame -> {
+                print("\n" + renderGameBoard(currentGame.game(), currentTeam, null));
+                printPrompt();
+            }
+
+            default -> throw new IllegalStateException("Unexpected value: " + serverMessage);
+        }
     }
 }

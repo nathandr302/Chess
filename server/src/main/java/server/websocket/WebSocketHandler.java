@@ -1,6 +1,7 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import dataaccess.BadRequestException;
 import io.javalin.websocket.*;
 import org.eclipse.jetty.websocket.api.Session;
 import service.Service;
@@ -27,7 +28,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     @Override
-    public void handleMessage(WsMessageContext ctx) throws IOException {
+    public void handleMessage(WsMessageContext ctx) throws IOException, BadRequestException {
         UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         var connection = new SessionConnection(ctx.session);
         switch (action.getCommandType()) {
@@ -49,9 +50,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void connect(Connection connection, UserGameCommand action) throws IOException {
+    private void connect(Connection connection, UserGameCommand action) throws IOException, BadRequestException {
         connections.add(connection, action.getAuthToken());
-        var message = String.format("%s joined Chess game.", action.getAuthToken());
+
+        var message = String.format("%s joined Chess game.", service.getUser(action.getAuthToken()));
         var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcastAll(connection, notification);
     }

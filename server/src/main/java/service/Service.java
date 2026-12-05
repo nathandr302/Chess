@@ -68,10 +68,8 @@ public class Service {
         return null;
     }
 
-    public String getUser(String authToken) {
-
-
-        return null;
+    public String getUser(String authToken) throws BadRequestException {
+        return auths.getUserFromAuthToken(authToken);
     }
 
 }

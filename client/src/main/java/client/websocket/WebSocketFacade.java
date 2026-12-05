@@ -6,7 +6,10 @@ import exception.ResponseException;
 import jakarta.websocket.*;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.net.URI;
@@ -15,6 +18,7 @@ import java.net.URISyntaxException;
 //need to extend Endpoint for websocket to work properly
 public class WebSocketFacade extends Endpoint {
 
+    private final Gson gson = new Gson();
     Session session;
     NotificationHandler notificationHandler;
 
@@ -29,8 +33,13 @@ public class WebSocketFacade extends Endpoint {
 
             //set message handler
             this.session.addMessageHandler(String.class, message -> {
-                NotificationMessage serverMessage = new Gson().fromJson(message, NotificationMessage.class);
-                notificationHandler.notify(serverMessage);
+                ServerMessage base = gson.fromJson(message, ServerMessage.class);
+                ServerMessage fullMessage = switch (base.getServerMessageType()) {
+                    case LOAD_GAME -> gson.fromJson(message, LoadGameMessage.class);
+                    case ERROR -> gson.fromJson(message, ErrorMessage.class);
+                    case NOTIFICATION -> gson.fromJson(message, NotificationMessage.class);
+                };
+                notificationHandler.notify(fullMessage);
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());
