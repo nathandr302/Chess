@@ -5,7 +5,6 @@ import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
 import model.*;
-import server.websocket.WebSocketHandler;
 
 public class Service {
 
@@ -13,7 +12,7 @@ public class Service {
     private final GameDAO games;
     private final AuthDAO auths;
 
-    public Service(WebSocketHandler webSocketHandler) throws DataAccessException {
+    public Service() throws DataAccessException {
 
         this.users = new SQLUserDAO();
         this.games = new SQLGameDAO();
@@ -66,6 +65,12 @@ public class Service {
                 return game;
             }
         }
+        return null;
+    }
+
+    public String getUser(String authToken) {
+
+
         return null;
     }
 

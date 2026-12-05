@@ -4,9 +4,9 @@ import chess.ChessMove;
 import com.google.gson.Gson;
 import exception.ResponseException;
 import jakarta.websocket.*;
-import webSocketMessages.Notification;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
 import java.net.URI;
@@ -29,8 +29,8 @@ public class WebSocketFacade extends Endpoint {
 
             //set message handler
             this.session.addMessageHandler(String.class, message -> {
-                Notification notification = new Gson().fromJson(message, Notification.class);
-                notificationHandler.notify(notification);
+                NotificationMessage serverMessage = new Gson().fromJson(message, NotificationMessage.class);
+                notificationHandler.notify(serverMessage);
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());
@@ -64,7 +64,7 @@ public class WebSocketFacade extends Endpoint {
         // 4. Server sends a Notification message to all other clients in that game informing them what move was made.
         // 5. If the move results in check, checkmate or stalemate the server sends a Notification message to all clients.
         try {
-            MakeMoveCommand command = new MakeMoveCommand(UserGameCommand.CommandType.CONNECT, authtoken, gameID, move);
+            MakeMoveCommand command = new MakeMoveCommand(UserGameCommand.CommandType.MAKE_MOVE, authtoken, gameID, move);
             this.session.getBasicRemote().sendText(new Gson().toJson(command));
         } catch (IOException ex) {
             throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());

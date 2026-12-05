@@ -9,8 +9,8 @@ import facade.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import model.GamesListData;
-import webSocketMessages.Notification;
 import websocket.commands.MakeMoveCommand;
+import websocket.messages.NotificationMessage;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -248,7 +248,7 @@ public class ChessClient implements NotificationHandler {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
                 ws.connect(authToken, currentGame.gameID());
-                
+
                 return renderGameBoard(currentGame.game(), "WHITE", null);
 
             } catch (NumberFormatException e) {
@@ -431,8 +431,8 @@ public class ChessClient implements NotificationHandler {
     }
 
     @Override
-    public void notify(Notification notification) {
-        print(SET_BG_COLOR_YELLOW + "< " + notification.message());
-        print("\n" + RESET_ALL + "> ");
+    public void notify(NotificationMessage serverMessage) {
+        print(SET_BG_COLOR_YELLOW + SET_BG_COLOR_BLACK + "\n< " + serverMessage.getMessage());
+        print(RESET_ALL + "\n> ");
     }
 }

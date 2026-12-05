@@ -22,7 +22,7 @@ public class ServiceTests {
     public void setup() throws DataAccessException {
 
         try {
-            service = new Service(webSocketHandler);
+            service = new Service();
         } catch (DataAccessException e) {
             throw new RuntimeException(e);
         }

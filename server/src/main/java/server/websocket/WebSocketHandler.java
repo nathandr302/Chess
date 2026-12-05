@@ -3,7 +3,9 @@ package server.websocket;
 import com.google.gson.Gson;
 import io.javalin.websocket.*;
 import org.eclipse.jetty.websocket.api.Session;
+import service.Service;
 import websocket.commands.UserGameCommand;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -11,9 +13,11 @@ import java.io.IOException;
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
     private final ConnectionManager connections;
+    private final Service service;
 
-    public WebSocketHandler(ConnectionManager connections) {
+    public WebSocketHandler(ConnectionManager connections, Service service) {
         this.connections = connections;
+        this.service = service;
     }
 
     @Override
@@ -25,15 +29,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) throws IOException {
         UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        var connection = new SessionConnection(ctx.session);
         switch (action.getCommandType()) {
             case CONNECT:
-                connect(ctx.session);
+                connect(connection, action);
                 break;
             case MAKE_MOVE:
                 makeMove(ctx.session);
                 break;
             case LEAVE:
-                leave((Connection) ctx.session);
+                leave(connection, action.getAuthToken());
                 break;
             case RESIGN:
                 resign(ctx.session);
@@ -44,10 +49,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void connect(Connection connection, String visitorName) throws IOException {
-        connections.add(connection, visitorName);
-        var message = String.format("%s joined Chess game.", visitorName);
-        var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+    private void connect(Connection connection, UserGameCommand action) throws IOException {
+        connections.add(connection, action.getAuthToken());
+        var message = String.format("%s joined Chess game.", action.getAuthToken());
+        var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcastAll(connection, notification);
     }
 
@@ -59,11 +64,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void leave(Connection connection) {
+    private void leave(Connection connection, String authToken) {
         String visitorName = connections.remove(connection);
         if (visitorName != null) {
             var message = String.format("%s left Chess game", visitorName);
-            var notification = new ServerMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            var notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
             connections.broadcastAll(connection, notification);
         }
     }
@@ -79,6 +84,5 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
-        leave(new SessionConnection(ctx.session));
     }
 }

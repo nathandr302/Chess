@@ -20,7 +20,7 @@ public class ServiceTests {
 
     @BeforeEach
     public void setup() throws DataAccessException {
-        service = new Service(webSocketHandler);
+        service = new Service();
     }
 
 

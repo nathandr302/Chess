@@ -25,8 +25,9 @@ public class Server {
     public Server() {
 
         try {
-            webSocketHandler = new WebSocketHandler(new ConnectionManager());
-            service = new Service(webSocketHandler);
+
+            service = new Service();
+            webSocketHandler = new WebSocketHandler(new ConnectionManager(), service);
 
         } catch (DataAccessException e) {
             throw new RuntimeException(e);
@@ -51,8 +52,6 @@ public class Server {
         // Join game
         javalin.put("/game", this::joinGame);
 
-        javalin.post("/ws", this::makeMove);
-        javalin.get("/ws", this::getGame);
         javalin.ws("/ws", ws -> {
             ws.onConnect(webSocketHandler);
             ws.onMessage(webSocketHandler);

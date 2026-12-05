@@ -1,7 +1,21 @@
 package websocket.messages;
 
+import model.GameData;
+
 public class LoadGameMessage extends ServerMessage {
-    public LoadGameMessage(ServerMessageType type) {
-        super(type, message);
+    private final GameData gameData;
+
+    public LoadGameMessage(ServerMessageType type, GameData game) {
+        super(type);
+        this.gameData = game;
+    }
+
+
+    public GameData getGameData() {
+        return gameData;
+    }
+
+    public int getGameID() {
+        return gameData.gameID();
     }
 }
