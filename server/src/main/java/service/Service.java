@@ -71,5 +71,4 @@ public class Service {
     public String getUser(String authToken) throws BadRequestException {
         return auths.getUserFromAuthToken(authToken);
     }
-
 }

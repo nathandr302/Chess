@@ -21,7 +21,7 @@ public class ChessGame {
     private ChessBoard gameBoard = new ChessBoard();
     private TeamColor currentTeam = WHITE;
 
-    private boolean gameInProgress = true;
+    private boolean gameOver = false;
 
 
     public ChessGame() {
@@ -242,6 +242,14 @@ public class ChessGame {
      */
     public void setBoard(ChessBoard board) {
         gameBoard = board;
+    }
+
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
     }
 
     @Override
