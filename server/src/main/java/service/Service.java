@@ -57,8 +57,7 @@ public class Service {
         games.join(username, joinData);
     }
 
-    public GameData getGame(String authToken, int gameID) throws UnauthorizedException, BadRequestException, DataAccessException {
-        auths.checkAuth(authToken);
+    public GameData getGame(int gameID) throws UnauthorizedException, BadRequestException, DataAccessException {
         var gameList = games.list();
         for (var game : gameList.games()) {
             if (game.gameID() == gameID) {
@@ -66,6 +65,10 @@ public class Service {
             }
         }
         return null;
+    }
+
+    public void updateGame(GameData gameData) throws DataAccessException {
+        games.updateGame(gameData);
     }
 
     public String getUser(String authToken) throws BadRequestException {

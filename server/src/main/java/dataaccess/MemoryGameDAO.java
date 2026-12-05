@@ -78,6 +78,11 @@ public class MemoryGameDAO implements GameDAO {
     }
 
     @Override
+    public void updateGame(GameData gameData) throws DataAccessException {
+        
+    }
+
+    @Override
     public void clear() throws DataAccessException {
         gameDataMap.clear();
 

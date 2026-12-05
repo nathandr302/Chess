@@ -179,6 +179,14 @@ public class SQLGameDAO implements GameDAO {
         return null;
     }
 
+    // SQLGameDAO.java (adjust table/column names to match your schema)
+    @Override
+    public void updateGame(GameData gameData) throws DataAccessException {
+        String sql = "UPDATE games SET whiteUsername = ?, blackUsername = ?, game = ? WHERE gameID = ?";
+        String gameJson = new Gson().toJson(gameData.game());
+        executeUpdate(sql, gameData.whiteUsername(), gameData.blackUsername(), gameJson, gameData.gameID());
+    }
+
     @Override
     public void clear() throws DataAccessException {
         var statement = "TRUNCATE games";
