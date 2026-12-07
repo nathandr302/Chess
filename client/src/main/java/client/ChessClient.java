@@ -9,7 +9,6 @@ import facade.ServerFacade;
 import model.AuthData;
 import model.GameData;
 import model.GamesListData;
-import websocket.commands.MakeMoveCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -22,11 +21,11 @@ import java.util.Scanner;
 
 import static java.io.IO.print;
 import static ui.EscapeSequences.*;
-import static websocket.commands.UserGameCommand.CommandType.MAKE_MOVE;
 
 public class ChessClient implements NotificationHandler {
     private final ServerFacade server;
     private final WebSocketFacade ws;
+    private final Scanner scanner = new Scanner(System.in);
     private String authToken = null;
     private GameData currentGame = null;
     private String currentTeam = null;
@@ -41,8 +40,6 @@ public class ChessClient implements NotificationHandler {
 
     public void run() {
         System.out.println(WHITE_KING + "Welcome to 240 Chess. type 'help' to get stated" + BLACK_QUEEN);
-
-        Scanner scanner = new Scanner(System.in);
         var result = "";
         while (!result.equals("quit")) {
             printPrompt();
@@ -216,28 +213,23 @@ public class ChessClient implements NotificationHandler {
             try {
                 int gameIndex = Integer.parseInt(params[0]);
                 currentGame = getGame(gameIndex);
-
-
                 if (currentGame == null) {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
 
-                // Convert to uppercase for the backend enum, but pass original for frontend render
                 server.putJoinGame(authToken, params[1].toUpperCase(), currentGame.gameID());
+                state = State.INGAME;
+                currentTeam = params[1].toUpperCase();
                 ws.connect(authToken, currentGame.gameID());
 
-                state = State.INGAME;
-                currentTeam = params[1];
-
-
-                return renderGameBoard(currentGame.game(), params[1], null);
-
+                return "";
             } catch (Exception e) {
+                state = State.SIGNEDIN;
+                currentTeam = null;
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Unable to join game.");
             }
         }
         throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Expected: <ID> <WHITE|BLACK>");
-
     }
 
     public String observeGame(String... params) throws ResponseException {
@@ -245,38 +237,35 @@ public class ChessClient implements NotificationHandler {
         if (params.length == 1) {
             try {
                 currentGame = getGame(Integer.parseInt(params[0]));
-
-
                 if (currentGame == null) {
                     throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game not found.");
                 }
+
+                state = State.INGAME;
+                currentTeam = "WHITE";
                 ws.connect(authToken, currentGame.gameID());
 
-                return renderGameBoard(currentGame.game(), "WHITE", null);
-
+                return "";
             } catch (NumberFormatException e) {
                 throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Error: Game ID must be a number.");
             }
         }
         throw new ResponseException(ResponseException.Code.ServerError, SET_TEXT_COLOR_RED + "Expected: <ID>");
-
     }
 
     //logged in AND is in game
 
     public String move(String... params) throws ResponseException {
+        if (params.length < 2 || params.length > 3) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Expected: move <start> <end> [promotion]");
+        }
+        ChessPosition start = parsePosition(params[0]);
+        ChessPosition end = parsePosition(params[1]);
+        ChessPiece.PieceType promotion = (params.length == 3) ? parsePromotion(params[2]) : null;
 
-        var loc1 = params[0].split("");
-        var loc2 = params[1].split("");
-        ChessPosition start = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
-        ChessPosition end = new ChessPosition(Integer.parseInt(loc2[1]), getNumber(loc2[0].charAt(0)));
-        ChessMove move = new ChessMove(start, end, null);
-        MakeMoveCommand moveCommand = new MakeMoveCommand(MAKE_MOVE, authToken, currentGame.gameID(), move);
-
-        //chessmove is made, update gameboard and print board.
-
-
-        return renderGameBoard(currentGame.game(), currentTeam, null);
+        ChessMove move = new ChessMove(start, end, promotion);
+        ws.makeMove(authToken, currentGame.gameID(), move);
+        return "";
     }
 
     private int getNumber(char c) {
@@ -288,35 +277,35 @@ public class ChessClient implements NotificationHandler {
     }
 
     public String highlight(String... params) throws ResponseException {
-
-        var loc1 = params[0].split("");
-        ChessPosition position = new ChessPosition(Integer.parseInt(loc1[1]), getNumber(loc1[0].charAt(0)));
-        Collection<ChessMove> moves = currentGame.game().validMoves(position);
-        ArrayList<ChessPosition> validMoves = new ArrayList<>();
-        for (var move : moves) {
-            validMoves.add(new ChessPosition(move.getEndPosition().getRow(), move.getEndPosition().getColumn()));
+        if (params.length != 1) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Expected: highlight <position>");
         }
-        return renderGameBoard(currentGame.game(), currentTeam, validMoves);
-
+        ChessPosition position = parsePosition(params[0]);
+        Collection<ChessMove> moves = currentGame.game().validMoves(position);
+        ArrayList<ChessPosition> validPositions = new ArrayList<>();
+        if (moves != null) {
+            validPositions.add(position); // optional: highlight the selected piece too
+            for (var move : moves) {
+                validPositions.add(move.getEndPosition());
+            }
+        }
+        return renderGameBoard(currentGame.game(), currentTeam, validPositions);
     }
 
     public String resign(String... params) throws ResponseException {
-
-        String endGamePrompt = "Are you sure you to resign: ";
-
-
-        //
-
+        System.out.print(SET_TEXT_COLOR_YELLOW + "Are you sure you want to resign? (yes/no): " + RESET_ALL);
+        String confirmation = scanner.nextLine().trim().toLowerCase();
+        if (confirmation.equals("yes") || confirmation.equals("y")) {
+            ws.resign(authToken, currentGame.gameID());
+        }
         return "";
     }
 
     public String leave(String... params) throws ResponseException {
-
-        // close WS
         ws.leave(authToken, currentGame.gameID());
         currentGame = null;
+        currentTeam = null;
         state = State.SIGNEDIN;
-
         return "";
     }
 
@@ -359,6 +348,29 @@ public class ChessClient implements NotificationHandler {
 
     private GamesListData getList() throws ResponseException {
         return server.getListGame(authToken);
+    }
+
+    private ChessPosition parsePosition(String pos) throws ResponseException {
+        if (pos == null || pos.length() != 2) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Invalid position: " + pos + " (use a1-h8)");
+        }
+        int col = getNumber(pos.charAt(0));
+        int row = pos.charAt(1) - '0';
+        if (col < 1 || col > 8 || row < 1 || row > 8) {
+            throw new ResponseException(ResponseException.Code.ClientError, "Position out of bounds: " + pos);
+        }
+        return new ChessPosition(row, col);
+    }
+
+    private ChessPiece.PieceType parsePromotion(String text) throws ResponseException {
+        return switch (text.toLowerCase()) {
+            case "queen", "q" -> ChessPiece.PieceType.QUEEN;
+            case "rook", "r" -> ChessPiece.PieceType.ROOK;
+            case "bishop", "b" -> ChessPiece.PieceType.BISHOP;
+            case "knight", "n" -> ChessPiece.PieceType.KNIGHT;
+            default ->
+                    throw new ResponseException(ResponseException.Code.ClientError, "Invalid promotion piece: " + text);
+        };
     }
 
     private GameData getGame(int gameID) throws ResponseException {
@@ -445,7 +457,17 @@ public class ChessClient implements NotificationHandler {
                 printPrompt();
             }
             case LoadGameMessage loadGame -> {
-                print("\n" + renderGameBoard(currentGame.game(), currentTeam, null));
+                ChessGame updatedGame = loadGame.getGameData();
+                if (currentGame != null) {
+                    currentGame = new GameData(
+                            currentGame.gameID(),
+                            currentGame.whiteUsername(),
+                            currentGame.blackUsername(),
+                            currentGame.gameName(),
+                            updatedGame
+                    );
+                }
+                print("\n" + renderGameBoard(updatedGame, currentTeam, null));
                 printPrompt();
             }
 
