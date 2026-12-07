@@ -19,7 +19,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Scanner;
 
-import static java.io.IO.print;
 import static ui.EscapeSequences.*;
 
 public class ChessClient implements NotificationHandler {
@@ -449,11 +448,11 @@ public class ChessClient implements NotificationHandler {
     public void notify(ServerMessage serverMessage) {
         switch (serverMessage) {
             case NotificationMessage notification -> {
-                print(SET_TEXT_COLOR_YELLOW + "\n< " + notification.getMessage());
+                System.out.print(SET_TEXT_COLOR_YELLOW + "\n< " + notification.getMessage());
                 printPrompt();
             }
             case ErrorMessage error -> {
-                print(SET_TEXT_COLOR_RED + "\n< " + error.getMessage());
+                System.out.print(SET_TEXT_COLOR_RED + "\n< " + error.getMessage());
                 printPrompt();
             }
             case LoadGameMessage loadGame -> {
@@ -467,7 +466,7 @@ public class ChessClient implements NotificationHandler {
                             updatedGame
                     );
                 }
-                print("\n" + renderGameBoard(updatedGame, currentTeam, null));
+                System.out.print("\n" + renderGameBoard(updatedGame, currentTeam, null));
                 printPrompt();
             }
 
